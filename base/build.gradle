@@ -1,0 +1,5 @@
+plugins {
+    id 'pcgen.java-library-conventions'
+}
+
+description = 'PCGen base library - stable value-semantic utilities'

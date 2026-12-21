@@ -23,8 +23,10 @@ import java.nio.file.Path;
 import java.util.Optional;
 
 import pcgen.system.ConfigurationSettings;
+import pcgen.system.LanguageBundle;
 import pcgen.util.Logging;
 
+import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
@@ -36,6 +38,7 @@ import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.Region;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.Stage;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.SystemUtils;
 
 public class OptionsPathDialogController
@@ -58,6 +61,9 @@ public class OptionsPathDialogController
 	private Button selectButton;
 
 	@FXML
+	private Button okButton;
+
+	@FXML
 	private ToggleGroup directoryGroup;
 
 	@FXML
@@ -70,6 +76,9 @@ public class OptionsPathDialogController
 	void initialize()
 	{
 		model.directoryProperty().bindBidirectional(dirSelection.textProperty());
+		// OK stores the directory as the settings path, so it stays disabled until one is chosen.
+		okButton.disableProperty().bind(Bindings.createBooleanBinding(
+				() -> StringUtils.isBlank(model.directoryProperty().getValue()), model.directoryProperty()));
 		select.selectedProperty().addListener((
 				(_, _, _) -> {
 					dirSelection.setDisable(!select.isSelected());
@@ -138,15 +147,9 @@ public class OptionsPathDialogController
 	private void doChooser()
 	{
 		DirectoryChooser directoryChooser = new DirectoryChooser();
-		String modelDirectory = model.directoryProperty().getValue();
-		if ((modelDirectory != null) && !modelDirectory.isBlank())
-		{
-			// The prefilled path (e.g. <install>/settings) may not exist yet, and JavaFX's DirectoryChooser silently
-			// refuses to open when initialDirectory is missing.
-			ConfigurationSettings.nearestExistingDir(modelDirectory)
-					.map(Path::toFile)
-					.ifPresent(directoryChooser::setInitialDirectory);
-		}
+		ConfigurationSettings.nearestExistingDir(model.directoryProperty().getValue())
+				.map(Path::toFile)
+				.ifPresent(directoryChooser::setInitialDirectory);
 
 		File dir = directoryChooser.showDialog(optionsPathDialogScene.getWindow());
 
@@ -159,9 +162,10 @@ public class OptionsPathDialogController
 		if (contents != null && contents.length > 0)
 		{
 			Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
-			alert.setTitle("Directory Not Empty");
-			alert.setContentText("The folder " + dir.getAbsolutePath() + " is not empty.\n"
-					+ "All ini files in this directory may be overwritten. " + "Are you sure?");
+			alert.initOwner(optionsPathDialogScene.getWindow());
+			alert.setTitle(LanguageBundle.getString("in_optionsPathNotEmptyTitle")); //$NON-NLS-1$
+			alert.setContentText(LanguageBundle.getFormattedString("in_optionsPathNotEmpty", //$NON-NLS-1$
+				dir.getAbsolutePath()));
 			Optional<ButtonType> buttonType = alert.showAndWait();
 			if (buttonType.filter(type -> type == ButtonType.OK).isEmpty())
 			{

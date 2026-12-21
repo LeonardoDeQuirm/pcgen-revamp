@@ -466,15 +466,22 @@ public final class CharacterManager
 			+ " - " + charFile.getAbsolutePath()); //$NON-NLS-1$
 	}
 
+	/**
+	 * Closes every open character without saving it. Listeners see the party list
+	 * cleared before any character is closed, so views can detach while the
+	 * characters are still usable.
+	 */
 	public static void removeAllCharacters()
 	{
-		for (final CharacterFacade characterFacade : CHARACTERS)
+		List<CharacterFacade> closing = new ArrayList<>();
+		CHARACTERS.forEach(closing::add);
+		CHARACTERS.clearContents();
+		for (final CharacterFacade characterFacade : closing)
 		{
 			RECENT_CHARACTERS.addRecentFile(characterFacade.getFileRef().get());
 			// This advises the message handler also.
 			characterFacade.closeCharacter();
 		}
-		CHARACTERS.clearContents();
 		RECENT_PARTIES.addRecentFile(CHARACTERS.getFileRef().get());
 		CHARACTERS.setFile(null);
 		Logging.log(Logging.INFO, "Closed all characters"); //$NON-NLS-1$
@@ -483,6 +490,19 @@ public final class CharacterManager
 	public static PartyFacade getCharacters()
 	{
 		return CHARACTERS;
+	}
+
+	/**
+	 * Updates what every open character shows for the shared stat-generation settings,
+	 * without changing the characters' budgets or scores. Call after changing the settings.
+	 * Must be called on the EDT, because Swing models observe the characters.
+	 */
+	public static void refreshStatGenerationActions()
+	{
+		for (final CharacterFacade character : getCharacters())
+		{
+			character.refreshStatGenerationAction();
+		}
 	}
 
 	/**

@@ -44,8 +44,8 @@ import org.junit.jupiter.api.Test;
 class SpellsLstTest extends AbstractGlobalTokenTestCase
 {
 
-	static CDOMPrimaryToken<CDOMObject> token = new SpellsLst();
-	static CDOMTokenLoader<PCTemplate> loader = new CDOMTokenLoader<>();
+	private final CDOMPrimaryToken<CDOMObject> token = new SpellsLst();
+	private final CDOMTokenLoader<PCTemplate> loader = new CDOMTokenLoader<>();
 
 	PreClassParser preclass = new PreClassParser();
 	PreClassWriter preclasswriter = new PreClassWriter();
@@ -217,13 +217,12 @@ class SpellsLstTest extends AbstractGlobalTokenTestCase
 		assertNoSideEffects();
 	}
 
-	// TODO Once TIMEUNIT is fixed for i18n this is valuable
-	// @Test
-	// public void testInvalidTimeUnit() throws PersistenceLayerException
-	// {
-	// assertFalse(parse("SpellBook|TIMEUNIT=Fortnight|Fireball"));
-	// assertNoSideEffects();
-	//	}
+	/** TIMEUNIT is free text, not a fixed list, so translated data can name its own units. */
+	@Test
+	void testValidFreeTextTimeUnit()
+	{
+		assertTrue(parse("SpellBook|TIMEUNIT=Fortnight|Fireball"));
+	}
 
 	@Test
 	void testInvalidTimeUnitNoSpell()
@@ -287,20 +286,6 @@ class SpellsLstTest extends AbstractGlobalTokenTestCase
 		assertFalse(parse("SpellBook|CASTERLEVEL=|Fireball"));
 		assertNoSideEffects();
 	}
-
-	// @Test
-	// public void testInvalidOutOfOrder() throws PersistenceLayerException
-	// {
-	// try
-	// {
-	// assertFalse(parse("SpellBook|CASTERLEVEL=4|TIMES=2|Fireball"));
-	// }
-	// catch (IllegalArgumentException iae)
-	// {
-	// // This is ok too
-	// }
-	// assertNoSideEffects();
-	// }
 
 	@Test
 	void testInvalidOnlyPre()

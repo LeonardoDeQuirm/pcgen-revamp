@@ -19,23 +19,26 @@ package plugin.lsttokens.editcontext.pcclass;
 
 import java.net.URISyntaxException;
 
+import pcgen.cdom.base.Constants;
 import pcgen.core.PCClass;
 import pcgen.core.spell.Spell;
 import pcgen.persistence.PersistenceLayerException;
 import pcgen.rules.persistence.CDOMLoader;
 import pcgen.rules.persistence.token.CDOMPrimaryToken;
 import plugin.lsttokens.editcontext.testsupport.AbstractListIntegrationTestCase;
+import plugin.lsttokens.editcontext.testsupport.TestContext;
 import plugin.lsttokens.pcclass.KnownspellsToken;
 import plugin.lsttokens.testsupport.CDOMTokenLoader;
 
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 class KnownSpellsIntegrationTest extends
 		AbstractListIntegrationTestCase<PCClass, Spell>
 {
 
-	private static KnownspellsToken token = new KnownspellsToken();
-	private static CDOMTokenLoader<PCClass> loader = new CDOMTokenLoader<>();
+	private final KnownspellsToken token = new KnownspellsToken();
+	private final CDOMTokenLoader<PCClass> loader = new CDOMTokenLoader<>();
 
 	@Override
 	@BeforeEach
@@ -111,45 +114,34 @@ class KnownSpellsIntegrationTest extends
 		return false;
 	}
 
-	// @Test
-	// public void testRoundRobinLevelAddType() throws PersistenceLayerException
-	// {
-	// if (isTypeLegal())
-	// {
-	// verifyCleanStart();
-	// TestContext tc = new TestContext();
-	// commit(testCampaign, tc, "LEVEL=2");
-	// commit(modCampaign, tc, "TYPE=TestType");
-	// completeRoundRobin(tc);
-	// }
-	// }
-	//
-	// @Test
-	// public void testRoundRobinLevelStartType() throws
-	// PersistenceLayerException
-	// {
-	// if (isTypeLegal())
-	// {
-	// verifyCleanStart();
-	// TestContext tc = new TestContext();
-	// commit(testCampaign, tc, "TYPE=TestAltType.TestThirdType.TestType");
-	// commit(modCampaign, tc, "LEVEL=5");
-	// completeRoundRobin(tc);
-	// }
-	// }
-	//
-	// @Test
-	// public void testRoundRobinLevelDotClear() throws
-	// PersistenceLayerException
-	// {
-	// if (isClearLegal())
-	// {
-	// verifyCleanStart();
-	// TestContext tc = new TestContext();
-	// commit(testCampaign, tc, "LEVEL=1");
-	// commit(modCampaign, tc, Constants.LST_DOT_CLEAR);
-	// completeRoundRobin(tc);
-	// }
-	// }
+	@Test
+	public void testRoundRobinLevelAddType() throws PersistenceLayerException
+	{
+		verifyCleanStart();
+		TestContext tc = new TestContext();
+		commit(testCampaign, tc, "LEVEL=2");
+		commit(modCampaign, tc, "TYPE=TestType");
+		completeRoundRobin(tc);
+	}
+
+	@Test
+	public void testRoundRobinLevelStartType() throws PersistenceLayerException
+	{
+		verifyCleanStart();
+		TestContext tc = new TestContext();
+		commit(testCampaign, tc, "TYPE=TestAltType.TestThirdType.TestType");
+		commit(modCampaign, tc, "LEVEL=5");
+		completeRoundRobin(tc);
+	}
+
+	@Test
+	public void testRoundRobinLevelDotClear() throws PersistenceLayerException
+	{
+		verifyCleanStart();
+		TestContext tc = new TestContext();
+		commit(testCampaign, tc, "LEVEL=1");
+		commit(modCampaign, tc, Constants.LST_DOT_CLEAR);
+		completeRoundRobin(tc);
+	}
 
 }

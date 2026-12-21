@@ -33,7 +33,9 @@ import pcgen.cdom.base.Constants;
 import pcgen.core.SettingsHandler;
 import pcgen.gui2.prefs.PCGenPrefsPanel;
 import pcgen.gui3.GuiAssertions;
+import pcgen.gui3.dialog.MessageAlerts;
 import pcgen.gui3.GuiUtility;
+import pcgen.system.CharacterManager;
 import pcgen.system.LanguageBundle;
 import pcgen.util.Logging;
 
@@ -71,10 +73,8 @@ public final class PreferencesDialog extends AbstractDialog
 
 		if (SettingsHandler.settingsNeedRestartProperty().get())
 		{
-			Alert alert = new Alert(Alert.AlertType.INFORMATION);
-			alert.setTitle(Constants.APPLICATION_NAME);
-			alert.setContentText(LanguageBundle.getString("in_Prefs_restartRequired"));
-			alert.showAndWait();
+			MessageAlerts.create(Alert.AlertType.INFORMATION, Constants.APPLICATION_NAME,
+				LanguageBundle.getString("in_Prefs_restartRequired")).showAndWait();
 		}
 	}
 
@@ -159,6 +159,9 @@ public final class PreferencesDialog extends AbstractDialog
 	public void applyButtonActionPerformed()
 	{
 		setOptionsBasedOnControls();
+		// Stat-generation settings are shared by all characters; the buttons run on FX,
+		// while the characters are observed by Swing models.
+		SwingUtilities.invokeLater(CharacterManager::refreshStatGenerationActions);
 	}
 
 	@Override

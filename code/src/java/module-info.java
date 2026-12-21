@@ -30,7 +30,7 @@ module pcgen {
     requires org.apache.xmlgraphics.commons;
     requires spring.beans;
     requires spring.core;
-    requires Saxon.HE;
+    requires net.sf.saxon;
     requires jep;
 
     requires static org.jetbrains.annotations;
@@ -44,6 +44,7 @@ module pcgen {
     exports pcgen.pluginmgr;
     exports pcgen.system;
     exports pcgen.util;
+    exports pcgen.cdom.base to javafx.fxml;
 
     opens pcgen.cdom.base to pcgen.base;
 
@@ -69,9 +70,11 @@ module pcgen {
     opens pcgen.gui3.component;
     opens pcgen.gui3.core;
     opens pcgen.gui3.dialog;
+    opens pcgen.gui3.install to javafx.fxml;
     opens pcgen.gui3.namegen;
     opens pcgen.gui3.preferences;
     opens pcgen.gui3.preloader;
+    opens pcgen.gui3.sources;
     opens pcgen.gui3.utilty;
     opens pcgen.io;
     opens pcgen.util;

@@ -22,6 +22,7 @@ import java.awt.BorderLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.Rectangle;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.File;
@@ -34,14 +35,16 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Observer;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.concurrent.ExecutionException;
 import java.util.logging.LogRecord;
+import java.util.stream.IntStream;
+import java.util.stream.StreamSupport;
 import javax.swing.Action;
 import javax.swing.ActionMap;
 import javax.swing.InputMap;
 import javax.swing.JCheckBox;
 import javax.swing.JComponent;
-import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -51,6 +54,12 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.WindowConstants;
+
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.TextInputDialog;
+import javafx.scene.control.ToolBar;
 import org.apache.commons.lang3.StringUtils;
 import pcgen.cdom.base.Constants;
 import pcgen.core.Campaign;
@@ -63,12 +72,14 @@ import pcgen.facade.core.ChooserFacade;
 import pcgen.facade.core.CompanionFacade;
 import pcgen.facade.core.DataSetFacade;
 import pcgen.facade.core.EquipmentBuilderFacade;
+import pcgen.facade.core.GameModeDisplayFacade;
 import pcgen.facade.core.PartyFacade;
 import pcgen.facade.core.SourceSelectionFacade;
 import pcgen.facade.core.SpellBuilderFacade;
 import pcgen.facade.core.UIDelegate;
 import pcgen.facade.util.DefaultReferenceFacade;
 import pcgen.facade.util.ListFacade;
+import pcgen.facade.util.ListFacades;
 import pcgen.facade.util.ReferenceFacade;
 import pcgen.facade.util.event.ReferenceEvent;
 import pcgen.facade.util.event.ReferenceListener;
@@ -77,19 +88,25 @@ import pcgen.gui2.dialog.EquipCustomizerDialog;
 import pcgen.gui2.dialog.PostLevelUpDialog;
 import pcgen.gui2.dialog.RadioChooserDialog;
 import pcgen.gui2.dialog.SpellChoiceDialog;
-import pcgen.gui2.sources.SourceSelectionDialog;
 import pcgen.gui2.tabs.InfoTabbedPane;
 import pcgen.gui2.tools.CharacterSelectionListener;
 import pcgen.gui2.tools.Icons;
-import pcgen.gui2.tools.TipOfTheDayHandler;
 import pcgen.gui2.util.ShowMessageGuiObserver;
 import pcgen.gui3.GuiAssertions;
 import pcgen.gui3.GuiUtility;
 import pcgen.gui3.PanelFromResource;
 import pcgen.gui3.component.PCGenToolBar;
 import pcgen.gui3.dialog.AboutDialog;
+import pcgen.gui3.dialog.MessageAlerts;
 import pcgen.gui3.dialog.RememberingChoiceDialog;
 import pcgen.gui3.dialog.TipOfTheDayController;
+import pcgen.gui3.install.DataInstallerDialog;
+import pcgen.gui3.sources.AdvancedSourceSelectionController;
+import pcgen.gui3.sources.SourceBundle;
+import pcgen.gui3.sources.SourceDialogOutcome;
+import pcgen.gui3.sources.SourceTabPreference;
+import pcgen.gui3.sources.SourceSelectionBridge;
+import pcgen.gui3.sources.SourceSelectionDialogPane;
 import pcgen.io.PCGFile;
 import pcgen.persistence.SourceFileLoader;
 import pcgen.system.CharacterManager;
@@ -101,18 +118,18 @@ import pcgen.system.PCGenPropBundle;
 import pcgen.system.PCGenSettings;
 import pcgen.system.PropertyContext;
 import pcgen.system.PropertyContextFactory;
+import pcgen.util.Comparators;
 import pcgen.util.Logging;
 import pcgen.util.chooser.ChooserFactory;
 import pcgen.util.chooser.RandomChooser;
 
 import javafx.application.Platform;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.embed.swing.JFXPanel;
-import javafx.scene.control.Alert;
-import javafx.scene.control.ButtonType;
-import javafx.scene.control.TextInputDialog;
-import javafx.scene.control.ToolBar;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
+import javafx.stage.Window;
 
 import static javax.swing.JOptionPane.CLOSED_OPTION;
 
@@ -125,8 +142,10 @@ public final class PCGenFrame extends JFrame implements UIDelegate, CharacterSel
 
 	private final PCGenActionMap actionMap;
 	private final CharacterTabs characterTabs;
+	private final InfoGuidePane infoGuidePane;
 	private final PCGenStatusBar statusBar;
 	private final PCGenMenuBar pcGenMenuBar;
+	private final StartupTipOfTheDay startupTip = new StartupTipOfTheDay();
 
 	/**
 	 * The context indicating what items are currently loaded/being processed in the UI
@@ -134,35 +153,36 @@ public final class PCGenFrame extends JFrame implements UIDelegate, CharacterSel
 	private final UIContext uiContext;
 
 	private final DefaultReferenceFacade<SourceSelectionFacade> currentSourceSelection;
-	private final DefaultReferenceFacade<CharacterFacade> currentCharacterRef;
-	private final DefaultReferenceFacade<DataSetFacade> currentDataSetRef;
-	private final FilenameListener filenameListener;
-	private JDialog sourceSelectionDialog;
+	private final DefaultReferenceFacade<CharacterFacade> currentCharacterRef = new DefaultReferenceFacade<>();
+	private final DefaultReferenceFacade<DataSetFacade> currentDataSetRef = new DefaultReferenceFacade<>();
+	private final FilenameListener filenameListener = new FilenameListener();
 	private SourceLoadWorker sourceLoader;
 	private String section15;
 	private String lastCharacterPath;
 	/**
 	 * This is a bit of a hack until we're full on JavaFX for showing dialogs
 	 */
-	private Stage javaFXStage;
+	private transient Stage javaFXStage;
 
-	private AboutDialog javaFXAboutDialog;
+	private transient AboutDialog javaFXAboutDialog;
+
+	private boolean sourceDialogOpen;
 
 	public PCGenFrame(UIContext uiContext)
 	{
 		this.uiContext = Objects.requireNonNull(uiContext);
 		Globals.setRootFrame(this);
 		this.currentSourceSelection = uiContext.getCurrentSourceSelectionRef();
-		this.currentCharacterRef = new DefaultReferenceFacade<>();
-		this.currentDataSetRef = new DefaultReferenceFacade<>();
 		this.actionMap = new PCGenActionMap(this, uiContext);
 		this.characterTabs = new CharacterTabs(this);
 		this.statusBar = new PCGenStatusBar(this);
-		this.filenameListener = new FilenameListener();
+		this.pcGenMenuBar = new PCGenMenuBar(this, uiContext);
+		this.infoGuidePane = new InfoGuidePane(this, uiContext);
+
 		Observer messageObserver = new ShowMessageGuiObserver(this);
 		ShowMessageDelegate.getInstance().addObserver(messageObserver);
 		ChooserFactory.setDelegate(this);
-		this.pcGenMenuBar = new PCGenMenuBar(this, uiContext);
+
 		initComponents();
 		pack();
 		initSettings();
@@ -173,6 +193,20 @@ public final class PCGenFrame extends JFrame implements UIDelegate, CharacterSel
 		);
 	}
 
+	/** Releases the guide's private tip document before disposing the Swing frame. */
+	@Override
+	public void dispose()
+	{
+		try
+		{
+			infoGuidePane.close();
+		}
+		finally
+		{
+			super.dispose();
+		}
+	}
+
 	private void initComponents()
 	{
 		setLayout(new BorderLayout());
@@ -181,7 +215,7 @@ public final class PCGenFrame extends JFrame implements UIDelegate, CharacterSel
 		root.setActionMap(actionMap);
 		root.setInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT, createInputMap(actionMap));
 
-		characterTabs.add(new InfoGuidePane(this, uiContext));
+		characterTabs.add(infoGuidePane);
 
 		setJMenuBar(pcGenMenuBar);
 		PCGenToolBar pcGenToolBar = new PCGenToolBar(this);
@@ -244,12 +278,15 @@ public final class PCGenFrame extends JFrame implements UIDelegate, CharacterSel
 				if (!alternateStartup)
 				{
 					//Do a default startup
-					if (TipOfTheDayHandler.shouldShowTipOfTheDay())
-					{
-						Platform.runLater(PCGenFrame::showTipsOfTheDay);
-					}
 					SwingUtilities.invokeLater(() -> {
-						if (!SourceSelectionDialog.skipSourceSelection())
+						if (UIPropertyContext.getInstance()
+								.initBoolean(UIPropertyContext.SKIP_SOURCE_SELECTION, false))
+						{
+							// Source selection skipped: game mode is already known, so
+							// show tips now (gated on the tip preference).
+						startupTip.showIfEnabled();
+						}
+						else
 						{
 							showSourceSelectionDialog();
 						}
@@ -1090,11 +1127,7 @@ public final class PCGenFrame extends JFrame implements UIDelegate, CharacterSel
 			}
 			else if (loadSourceSelection(sources))
 			{
-				if (sourceSelectionDialog == null)
-				{
-					sourceSelectionDialog = new SourceSelectionDialog(this, uiContext);
-				}
-				((SourceSelectionDialog) sourceSelectionDialog).setAdvancedSources(sources);
+				rememberAdvancedSelection(sources);
 				currentSourceSelection.set(sources);
 				loadSourcesThenCharacter(pcgFile);
 			}
@@ -1335,12 +1368,256 @@ public final class PCGenFrame extends JFrame implements UIDelegate, CharacterSel
 	 */
 	public void showSourceSelectionDialog()
 	{
-		if (sourceSelectionDialog == null)
+		GuiAssertions.assertIsSwingThread();
+		if (sourceDialogOpen)
 		{
-			sourceSelectionDialog = new SourceSelectionDialog(this, uiContext);
+			return;
 		}
-		sourceSelectionDialog.setLocationRelativeTo(this);
-		sourceSelectionDialog.setVisible(true);
+		// Build the gui3-side data once, on the EDT, then drop into the FX thread
+		// for the dialog. Conversion from facades to gui3 records lives here so
+		// the dialog itself never sees the facade types.
+		var gameModes = StreamSupport
+				.stream(FacadeFactory.getGameModeDisplays().spliterator(), false)
+				.map(GameModeDisplayFacade::getGameMode)
+				.toList();
+
+		var bundles = StreamSupport
+				.stream(FacadeFactory.getDisplayedSourceSelections().spliterator(), false)
+				.sorted(Comparators.toStringIgnoreCaseCollator())
+				.map(s -> new SourceBundle(
+						s.toString(),
+						s.getGameMode().get(),
+						ListFacades.wrap(s.getCampaigns()),
+						s.isModifiable(),
+						s.getLoadingState(),
+						s.getLoadingErrorMessage()))
+				.toList();
+
+		var ownerBounds = getBounds();
+		sourceDialogOpen = true;
+		setEnabled(false);
+		Platform.runLater(() -> {
+			Optional<SourceBundle> toLoad = Optional.empty();
+			boolean installData = false;
+			try
+			{
+				// Mutable: deleting a source removes its row in place, so the list
+				// cannot be a fixed view over the snapshot above.
+				var sourceItems = FXCollections.observableArrayList(bundles);
+
+				var pane = new SourceSelectionDialogPane(
+						sourceItems,
+						FXCollections.observableList(gameModes));
+
+				pane.applyTabPreference(SourceTabPreference.fromStored(UIPropertyContext.getInstance()
+						.initBoolean(UIPropertyContext.SOURCE_USE_BASIC_KEY, true)));
+
+				pane.setOnDeleteRequested(bundle -> deleteSourceSelection(bundle, sourceItems, pane));
+				pane.setOnSaveRequested(bundle -> saveSourceSelection(bundle, sourceItems, pane));
+
+				var dialog = new Dialog<ButtonType>();
+				dialog.setTitle(LanguageBundle.getString("in_mnuSourcesLoadSelect"));
+				dialog.setResizable(true);
+				dialog.setDialogPane(pane);
+				dialog.setOnShown(_ -> {
+					dialog.setX(ownerBounds.getCenterX() - dialog.getWidth() / 2);
+					dialog.setY(ownerBounds.getCenterY() - dialog.getHeight() / 2);
+				});
+
+				pane.setLoadValidator(bundle -> canLoadSourceSelection(bundle, pane.getScene().getWindow()));
+
+				// Unload All has to hop back to the Swing EDT — it touches
+				// CharacterManager and global Globals state.
+				pane.setOnUnloadAllRequested(() -> SwingUtilities.invokeLater(this::unloadSources));
+
+				// Remembered whatever the dialog was closed with, as the legacy
+				// dialog does on hide -- cancelling still keeps the preference.
+				dialog.setOnHidden(_ -> {
+					pane.close();
+					UIPropertyContext.getInstance().setBoolean(
+							UIPropertyContext.SOURCE_USE_BASIC_KEY, pane.getTabPreference().storedUseBasic());
+				});
+
+				var result = dialog.showAndWait();
+				installData = result.filter(button ->
+						SourceDialogOutcome.installsData(button, pane.getInstallDataButton())).isPresent();
+				if (result.filter(SourceDialogOutcome::loadsSelection).isPresent())
+				{
+					toLoad = pane.getSelectedSource();
+					toLoad.ifPresent(pane::commitSelection);
+				}
+			}
+			finally
+			{
+				SwingUtilities.invokeLater(() -> {
+					sourceDialogOpen = false;
+					setEnabled(true);
+				});
+			}
+			if (installData)
+			{
+				SwingUtilities.invokeLater(this::showDataInstaller);
+			}
+			if (toLoad.isPresent())
+			{
+				SourceBundle bundle = toLoad.get();
+				SwingUtilities.invokeLater(() -> loadSourceSelection(
+						FacadeFactory.createSourceSelection(bundle.gameMode(), bundle.campaigns())));
+			}
+			else if (!installData)
+			{
+				// Cancel / skip / unload: no sources loading, so show the
+				// default tips now (gated on the tip preference).
+				startupTip.showIfEnabled();
+			}
+		});
+	}
+
+	/**
+	 * Deletes the custom source selection behind {@code bundle} and, only if the
+	 * engine accepted it, drops its row from {@code sourceItems}.
+	 * <p>
+	 * Two thread hops are unavoidable: {@code FacadeFactory} mutates
+	 * {@code DefaultListFacade}s that Swing list models observe, so the delete
+	 * runs on the EDT, while the row removal has to go back to the FX thread.
+	 * Removing the row only on success keeps the dialog honest if the selection
+	 * has already gone (e.g. deleted from the legacy dialog).
+	 */
+	private void deleteSourceSelection(SourceBundle bundle, ObservableList<SourceBundle> sourceItems,
+			SourceSelectionDialogPane pane)
+	{
+		SwingUtilities.invokeLater(() -> {
+			var deleted = SourceSelectionBridge.deleteSourceSelection(
+					bundle,
+					ListFacades.wrap(FacadeFactory.getCustomSourceSelections()),
+					FacadeFactory::deleteCustomSourceSelection);
+			if (deleted)
+			{
+				Platform.runLater(() -> {
+					if (pane.getScene().getWindow().isShowing())
+					{
+						sourceItems.remove(bundle);
+					}
+				});
+			}
+			else
+			{
+				Logging.errorPrint("No custom source selection found to delete for: " + bundle.displayName());
+			}
+		});
+	}
+
+	/**
+	 * Remembers a character's sources as the Advanced tab's selection, so
+	 * reopening the dialog offers what the character used.
+	 *
+	 * <p>A selection with no game mode is skipped rather than loaded: this is
+	 * best-effort memory for next time, and a character file naming a mode
+	 * PCGen no longer has is a state the loader has to survive, not a broken
+	 * assumption worth failing on. The legacy panel guarded the same case.
+	 */
+	private static void rememberAdvancedSelection(SourceSelectionFacade sources)
+	{
+		GameMode mode = sources.getGameMode() == null ? null : sources.getGameMode().get();
+		if (mode == null)
+		{
+			Logging.errorPrint("Invalid source selection " + sources + " - not remembering it.");
+			return;
+		}
+		AdvancedSourceSelectionController.rememberSelection(mode, ListFacades.wrap(sources.getCampaigns()));
+	}
+
+	/** Opens one FX installer from the EDT and restores its Swing owner even if initialization fails. */
+	void showDataInstaller()
+	{
+		GuiAssertions.assertIsSwingThread();
+		if (sourceDialogOpen)
+		{
+			return;
+		}
+		var ownerBounds = getBounds();
+		sourceDialogOpen = true;
+		setEnabled(false);
+		Platform.runLater(() -> {
+			try
+			{
+				var installer = new DataInstallerDialog();
+				installer.setOnShown(_ -> {
+					installer.setX(ownerBounds.getCenterX() - installer.getWidth() / 2);
+					installer.setY(ownerBounds.getCenterY() - installer.getHeight() / 2);
+				});
+				installer.showAndWait();
+			}
+			finally
+			{
+				SwingUtilities.invokeLater(() -> {
+					sourceDialogOpen = false;
+					setEnabled(true);
+				});
+			}
+		});
+	}
+
+	/**
+	 * Stores {@code bundle} as a custom source selection and reflects it in the
+	 * dialog's list.
+	 * <p>
+	 * The thread hops mirror {@link #deleteSourceSelection}: {@code FacadeFactory}
+	 * mutates {@code DefaultListFacade}s that Swing list models observe, so the
+	 * write runs on the EDT, and the row has to be added back on the FX thread.
+	 * <p>
+	 * An existing row is replaced rather than appended to, because saving over
+	 * a selection reuses its facade -- appending would show the same selection
+	 * twice. The saved row is then selected in the Basic list, so the user can
+	 * see the save landed without being moved off the tab they are working in.
+	 */
+	private void saveSourceSelection(SourceBundle bundle, ObservableList<SourceBundle> sourceItems,
+			SourceSelectionDialogPane pane)
+	{
+		SwingUtilities.invokeLater(() -> {
+			SourceSelectionBridge.saveSourceSelection(
+					bundle,
+					ListFacades.wrap(FacadeFactory.getCustomSourceSelections()),
+					FacadeFactory::createCustomSourceSelection);
+			Platform.runLater(() -> {
+				if (!pane.getScene().getWindow().isShowing())
+				{
+					return;
+				}
+				indexOfSourceNamed(sourceItems, bundle.name()).ifPresentOrElse(
+						existing -> sourceItems.set(existing, bundle),
+						() -> sourceItems.add(bundle));
+				pane.selectSource(bundle);
+			});
+		});
+	}
+
+	/** The row holding the selection called {@code name}, or empty if none does. */
+	private static OptionalInt indexOfSourceNamed(ObservableList<SourceBundle> sourceItems, String name)
+	{
+		return IntStream.range(0, sourceItems.size())
+				.filter(index -> name.equals(sourceItems.get(index).name()))
+				.findFirst();
+	}
+
+	/**
+	 * Validates a Load request while the selection dialog is still open.
+	 *
+	 * @param bundle the proposed selection
+	 * @param owner the source dialog's window
+	 * @return whether all campaigns qualify
+	 */
+	private static boolean canLoadSourceSelection(SourceBundle bundle, Window owner)
+	{
+		if (!FacadeFactory.passesPrereqs(bundle.campaigns()))
+		{
+			MessageAlerts.create(Alert.AlertType.INFORMATION,
+					LanguageBundle.getString("in_src_cannotLoadTitle"),
+					LanguageBundle.getString("in_src_cannotLoadMessage"),
+					owner).showAndWait();
+			return false;
+		}
+		return true;
 	}
 
 	//TODO: This should be in a utility class.
@@ -1445,31 +1722,31 @@ public final class PCGenFrame extends JFrame implements UIDelegate, CharacterSel
 	@Override
 	public void showErrorMessage(String title, String message)
 	{
-		GuiAssertions.assertIsNotJavaFXThread();
-		Alert alert = GuiUtility.runOnJavaFXThreadNow(() -> new Alert(Alert.AlertType.ERROR));
-		alert.setTitle(title);
-		alert.setContentText(message);
-		GuiUtility.runOnJavaFXThreadNow(alert::showAndWait);
+		showMessage(Alert.AlertType.ERROR, title, message);
 	}
 
 	@Override
 	public void showInfoMessage(String title, String message)
 	{
-		GuiAssertions.assertIsNotJavaFXThread();
-		Alert alert = GuiUtility.runOnJavaFXThreadNow(() -> new Alert(Alert.AlertType.INFORMATION));
-		alert.setTitle(title);
-		alert.setContentText(message);
-		GuiUtility.runOnJavaFXThreadNow(alert::showAndWait);
+		showMessage(Alert.AlertType.INFORMATION, title, message);
 	}
 
 	@Override
 	public void showWarningMessage(String title, String message)
 	{
+		showMessage(Alert.AlertType.WARNING, title, message);
+	}
+
+	/**
+	 * Shows a message popup over this window and waits until the user closes it. A JavaFX
+	 * alert cannot be owned by this Swing frame, so it is centered over the frame instead.
+	 */
+	private void showMessage(Alert.AlertType type, String title, String message)
+	{
 		GuiAssertions.assertIsNotJavaFXThread();
-		Alert alert = GuiUtility.runOnJavaFXThreadNow(() -> new Alert(Alert.AlertType.WARNING));
-		alert.setTitle(title);
-		alert.setContentText(message);
-		GuiUtility.runOnJavaFXThreadNow(alert::showAndWait);
+		Rectangle ownerBounds = getBounds();
+		GuiUtility.runOnJavaFXThreadNow(
+			() -> MessageAlerts.centeredOver(type, title, message, ownerBounds).showAndWait());
 	}
 
 	@Override
@@ -1585,6 +1862,8 @@ public final class PCGenFrame extends JFrame implements UIDelegate, CharacterSel
 			}
 			currentDataSetRef.set(data);
 			updateTitle();
+			// Sources finished loading: now show tips (gated on the preference).
+			startupTip.showIfEnabled();
 		}
 
 		// TODO there are no examples with licenses. Either remove this or add a test.

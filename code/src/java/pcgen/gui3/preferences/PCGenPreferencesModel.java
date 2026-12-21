@@ -19,10 +19,8 @@
 package pcgen.gui3.preferences;
 
 import pcgen.cdom.base.Constants;
-import pcgen.gui2.prefs.CharacterStatsPanel;
 import pcgen.gui2.prefs.HouseRulesPanel;
 import pcgen.gui2.prefs.LanguagePanel;
-import pcgen.gui2.prefs.LocationPanel;
 import pcgen.gui2.prefs.OutputPanel;
 import pcgen.gui2.prefs.PCGenPrefsPanel;
 import pcgen.gui3.JFXPanelFromResource;
@@ -95,7 +93,10 @@ public final class PCGenPreferencesModel
 		TreeItem<PCGenPrefsPanel> characterNode =
 				buildEmptyPanel(IN_CHARACTER, LanguageBundle.getString("in_Prefs_charTip"));
 
-		PCGenPrefsPanel characterStatsPanel = new CharacterStatsPanel();
+		PCGenPrefsPanel characterStatsPanel = new ConvertedJavaFXPanel<>(
+				CharacterStatsController.class,
+				"CharacterStats.fxml",
+				"in_Prefs_abilities");
 		characterNode.getChildren().add(new TreeItem<>(characterStatsPanel));
 
 		PCGenPrefsPanel hitPointsPanel = new ConvertedJavaFXPanel<>(
@@ -156,7 +157,10 @@ public final class PCGenPreferencesModel
 		pcGenNode.getChildren().add(new TreeItem<>(equipmentPanel));
 		PCGenPrefsPanel languagePanel = new LanguagePanel();
 		pcGenNode.getChildren().add(new TreeItem<>(languagePanel));
-		PCGenPrefsPanel locationPanel = new LocationPanel();
+		PCGenPrefsPanel locationPanel = new ConvertedJavaFXPanel<>(
+				LocationPreferencesPanelController.class,
+				"LocationPreferencesPanel.fxml",
+				"in_Prefs_location");
 
 		pcGenNode.getChildren().add(new TreeItem<>(locationPanel));
 		PCGenPrefsPanel inputPanel = new ConvertedJavaFXPanel<>(
