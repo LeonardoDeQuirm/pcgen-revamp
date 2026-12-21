@@ -155,7 +155,7 @@ def main():
     work = Path(tempfile.mkdtemp(prefix="corpus-"))
     char = work / "clarent.pcg"
     shutil.copyfile(SOURCE, char)
-    proc = subprocess.Popen([str(DEFAULT_JDK / "bin" / "java.exe"), "-cp", "revamp/sidecar/build;build/libs/*", "pcgen.sidecar.Sidecar",
+    proc = subprocess.Popen([str(DEFAULT_JDK / "bin" / "java.exe"), "-cp", "revamp/sidecar/build;build/libs/*;build/runtimeLibs/*", "pcgen.sidecar.Sidecar",
                              "--settings-dir", tempfile.mkdtemp(prefix="corpus-settings-"), "--from-character", str(char),
                              "--port", str(PORT)], cwd=PCGEN, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     ready = threading.Event()

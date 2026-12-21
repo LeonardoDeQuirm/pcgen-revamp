@@ -101,7 +101,7 @@ def test_character(idx, char, others):
         if not cond:
             problems.append(msg)
 
-    cmd = [str(DEFAULT_JDK / "bin" / "java.exe"), "-cp", "revamp/sidecar/build;build/libs/*",
+    cmd = [str(DEFAULT_JDK / "bin" / "java.exe"), "-cp", "revamp/sidecar/build;build/libs/*;build/runtimeLibs/*",
            "pcgen.sidecar.Sidecar", "--settings-dir", str(settings),
            "--from-character", str(char), "--port", str(port)]
     proc = subprocess.Popen(cmd, cwd=PCGEN, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)

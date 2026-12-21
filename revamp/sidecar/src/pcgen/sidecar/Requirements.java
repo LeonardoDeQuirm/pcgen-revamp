@@ -83,14 +83,15 @@ final class Requirements
 			return "needs a base attack bonus of +" + m.group(1) + " or higher";
 		}
 		// Having another ability: "at least 1 Inquisitor Special Ability" / "at least 1 Power Attack Feat"
-		m = Pattern.compile("^(?:all of \\( )?at least (\\d+) ([\\w' ~()/&-]+?) (?:Special Ability|Feat)(?: \\))?$").matcher(t);
+		// (Upstream dropped the spaces inside its brackets in Dec 2026: "all of ( x )" became "all of (x)"; accept both.)
+		m = Pattern.compile("^(?:all of \\(\\s*)?at least (\\d+) ([\\w' ~()/&-]+?) (?:Special Ability|Feat)(?:\\s*\\))?$").matcher(t);
 		if (m.matches())
 		{
 			String what = m.group(2).replaceFirst("^[A-Za-z ]+ ~ ", "");
 			return "needs " + what;
 		}
-		// Not having something: "none of ( at least 1 TYPE.CombatTrait Special Ability )"
-		m = Pattern.compile("none of \\( at least \\d+ TYPE\\.(\\w+)").matcher(t);
+		// Not having something: "none of (at least 1 TYPE.CombatTrait Special Ability)"
+		m = Pattern.compile("none of \\(\\s*at least \\d+ TYPE\\.(\\w+)").matcher(t);
 		if (m.find())
 		{
 			return "only one " + words(m.group(1)) + " is allowed";

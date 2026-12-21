@@ -87,7 +87,7 @@ def probe(method, path, body=None, query=None):
 
 
 def start_sidecar():
-    cmd = [str(DEFAULT_JDK / "bin" / "java.exe"), "-cp", "revamp/sidecar/build;build/libs/*", "pcgen.sidecar.Sidecar",
+    cmd = [str(DEFAULT_JDK / "bin" / "java.exe"), "-cp", "revamp/sidecar/build;build/libs/*;build/runtimeLibs/*", "pcgen.sidecar.Sidecar",
            "--settings-dir", tempfile.mkdtemp(prefix="fuzz-settings-"), "--from-character", str(CHAR), "--port", str(PORT)]
     proc = subprocess.Popen(cmd, cwd=PCGEN, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     ready = threading.Event()

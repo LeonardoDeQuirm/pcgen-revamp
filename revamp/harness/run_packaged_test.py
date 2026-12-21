@@ -35,7 +35,7 @@ def main():
     work = Path(tempfile.mkdtemp(prefix="pkg-char-"))
     char = work / "pf_Cleric.pcg"
     shutil.copyfile(CHAR_DIRS[0] / "pf_Cleric.pcg", char)
-    cmd = [str(DEFAULT_JDK / "bin" / "java.exe"), "-cp", "revamp/sidecar/build;build/libs/*", "pcgen.sidecar.Sidecar",
+    cmd = [str(DEFAULT_JDK / "bin" / "java.exe"), "-cp", "revamp/sidecar/build;build/libs/*;build/runtimeLibs/*", "pcgen.sidecar.Sidecar",
            "--settings-dir", tempfile.mkdtemp(prefix="pkg-test-"), "--from-character", str(char),
            "--port", "0", "--ui-dir", str(UI_DIST), "--token", TOKEN]
     proc = subprocess.Popen(cmd, cwd=PCGEN, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)

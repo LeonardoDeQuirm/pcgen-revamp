@@ -30,7 +30,7 @@ The character you start with decides which game mode and source books the engine
 
 ## Tests (run all before calling something done; all passed at the last commit)
 ```
-$env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-25.0.4.101-hotspot'; .\gradlew qbuild -x test   # only if the engine changed (~1.5 min)
+$env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-25.0.4.101-hotspot'; .\gradlew qbuild copyToLibs -x test   # only if the engine changed (~1.5 min). copyToLibs fills build/runtimeLibs, which every script puts on the classpath after build/libs
 powershell revamp/sidecar/build.ps1                                   # after any sidecar change
 python revamp/harness/run_harness.py          # CLI exports vs baselines. --update rewrites baselines
 python revamp/harness/run_sidecar_test.py     # one sidecar per sample character, chooser bridge

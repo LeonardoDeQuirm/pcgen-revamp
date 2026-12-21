@@ -159,7 +159,7 @@ Do not clean, rename, or rebuild a checkout while its application is running:
 
 This fork (`LeonardoDeQuirm/pcgen-revamp`) adds a new UI on top of the unchanged engine, all under `revamp/`:
 
-- `revamp/sidecar/`: Java HTTP API over the engine (single worker thread; engine questions such as choosers are parked and surfaced as HTTP 202 replies). Build with `powershell revamp/sidecar/build.ps1` after `./gradlew qbuild -x test`.
+- `revamp/sidecar/`: Java HTTP API over the engine (single worker thread; engine questions such as choosers are parked and surfaced as HTTP 202 replies). Build with `powershell revamp/sidecar/build.ps1` after `./gradlew qbuild copyToLibs -x test`.
 - `revamp/ui/`: React + TypeScript + Vite app; `revamp/harness/`: Python tests against the real engine; `revamp/start-dev.ps1` runs everything on a copy of a character.
 - Start with `CLAUDE.md` (commands, rules, gotchas) and `revamp/PROGRESS.md` (state and to-do).
 - Changes to PCGen's own files so far: variable channels/wrappers are now cached per character (funds were shared between open characters), and the Half-Orc race now applies its identifying template (`IsHalfOrc`).

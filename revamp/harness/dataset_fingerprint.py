@@ -17,7 +17,7 @@ char = work / src.name
 shutil.copyfile(src, char)
 PORT = 8779
 proc = subprocess.Popen(
-    [str(DEFAULT_JDK / "bin" / "java.exe"), "-cp", "revamp/sidecar/build;build/libs/*", "pcgen.sidecar.Sidecar",
+    [str(DEFAULT_JDK / "bin" / "java.exe"), "-cp", "revamp/sidecar/build;build/libs/*;build/runtimeLibs/*", "pcgen.sidecar.Sidecar",
      "--settings-dir", tempfile.mkdtemp(prefix="fp-settings-"), "--from-character", str(char), "--port", str(PORT)],
     cwd=PCGEN, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
 ready = threading.Event()

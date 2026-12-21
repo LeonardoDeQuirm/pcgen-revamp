@@ -36,7 +36,7 @@ UNORDERED = {"clarent", "kaito"}
 # Exports whose CONTENT differs from run to run on the unmodified upstream engine (measured: the Aberrant bloodline
 # sorcerer shows the level-3 power "Long Limbs" in 12 of 24 identical runs, with the original engine code and with
 # ours). Reported but not counted as failures until the engine bug is found.
-NONDETERMINISTIC = {"corpus_sorcerer3.xml"}
+NONDETERMINISTIC = {"corpus_sorcerer3.xml", "corpus_sorcerer3.plain"}
 
 
 def is_unordered(char_stem):
@@ -80,7 +80,7 @@ def run_one(java, char, tname, tpath, workdir):
     out = workdir / f"{char.stem}.{tname}.out"
     settings = workdir / f"settings-{char.stem}-{tname}"
     settings.mkdir(parents=True, exist_ok=True)
-    cmd = [str(java), "-cp", "build/libs/*", "pcgen.system.Main", "-s", str(settings),
+    cmd = [str(java), "-cp", "build/libs/*;build/runtimeLibs/*", "pcgen.system.Main", "-s", str(settings),
            "-c", str(char), "-E", tpath, "-o", str(out)]
     t = time.time()
     p = subprocess.run(cmd, cwd=PCGEN, capture_output=True, text=True, timeout=600)

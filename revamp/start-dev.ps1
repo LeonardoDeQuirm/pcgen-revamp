@@ -20,7 +20,7 @@ $jdk = 'C:\Program Files\Eclipse Adoptium\jdk-25.0.4.101-hotspot'
 New-Item -ItemType Directory -Force $run | Out-Null
 
 if (-not (Test-Path $Character)) { throw "Character file not found: $Character" }
-if (-not (Test-Path (Join-Path $repo 'build\libs'))) { throw "The engine is not built. From the repository root run: .\gradlew qbuild -x test (with JAVA_HOME set to $jdk)" }
+if (-not (Test-Path (Join-Path $repo 'build\runtimeLibs'))) { throw "The engine is not built. From the repository root run: .\gradlew qbuild copyToLibs -x test (with JAVA_HOME set to $jdk)" }
 if (-not (Test-Path (Join-Path $root 'sidecar\build'))) { & (Join-Path $root 'sidecar\build.ps1') }
 if (-not (Test-Path (Join-Path $root 'ui\node_modules'))) { Push-Location (Join-Path $root 'ui'); npm install; Pop-Location }
 
@@ -32,7 +32,7 @@ Write-Host "Working on a copy: $copy"
 
 # Engine. Loading the rules takes 5-15 seconds depending on how many source books the character uses.
 Push-Location $repo
-$engineArgs = @('-cp', 'revamp/sidecar/build;build/libs/*', 'pcgen.sidecar.Sidecar', '--settings-dir', 'revamp/.run/settings',
+$engineArgs = @('-cp', 'revamp/sidecar/build;build/libs/*;build/runtimeLibs/*', 'pcgen.sidecar.Sidecar', '--settings-dir', 'revamp/.run/settings',
                 '--from-character', "`"revamp/.run/$(Split-Path $Character -Leaf)`"", '--port', $Port)
 if ($ExtraSources) { $engineArgs += @('--extra-sources', "`"$ExtraSources`"") }
 $engine = Start-Process "$jdk\bin\java.exe" -PassThru -NoNewWindow `

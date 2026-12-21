@@ -25,7 +25,7 @@ def run(label, cmd, ok, timeout=3600, **kw):
     return out
 
 
-run("engine builds", [str(ROOT / "gradlew.bat"), "qbuild", "-x", "test"], lambda rc, o: rc == 0 and "BUILD SUCCESSFUL" in o)
+run("engine builds", [str(ROOT / "gradlew.bat"), "qbuild", "copyToLibs", "-x", "test"], lambda rc, o: rc == 0 and "BUILD SUCCESSFUL" in o)
 run("sidecar builds", ["powershell", "-NoProfile", "-File", "revamp/sidecar/build.ps1"], lambda rc, o: rc == 0)
 def all_ok(o, what="ok"):
     m = re.search(r"(\d+)/(\d+) " + what, o)

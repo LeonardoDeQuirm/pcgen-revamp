@@ -92,11 +92,12 @@ final class AbilityRoutes
 		return m;
 	}
 
-	private static final Pattern EXCLUSIVE = Pattern.compile("none of \\( at least \\d+ TYPE\\.(\\w+)");
+	// Upstream wrote "none of ( ... )" until Dec 2026 and "none of (...)" since. Accept both.
+	private static final Pattern EXCLUSIVE = Pattern.compile("none of \\(\\s*at least \\d+ TYPE\\.(\\w+)");
 
 	/**
 	 * Abilities the character already has that make this one unavailable. Exclusive abilities (a character
-	 * may have only one combat trait, say) say so in their requirements as "none of ( at least 1 TYPE.X ...)".
+	 * may have only one combat trait, say) say so in their requirements as "none of (at least 1 TYPE.X ...)".
 	 */
 	private static List<String> conflicts(CharacterFacade c, AbilityCategory cat, AbilityFacade ability,
 		List<Map<String, String>> sections)

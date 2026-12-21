@@ -15,7 +15,7 @@ jfr = run / "load.jfr"
 jfr.unlink(missing_ok=True)
 java = DEFAULT_JDK / "bin"
 proc = subprocess.Popen(
-    [str(java / "java.exe"), "-XX:StartFlightRecording=settings=profile", "-cp", "revamp/sidecar/build;build/libs/*",
+    [str(java / "java.exe"), "-XX:StartFlightRecording=settings=profile", "-cp", "revamp/sidecar/build;build/libs/*;build/runtimeLibs/*",
      "pcgen.sidecar.Sidecar", "--settings-dir", tempfile.mkdtemp(prefix="prof-settings-"), "--from-character", str(char),
      "--port", "8777"], cwd=PCGEN, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
 ready = threading.Event()

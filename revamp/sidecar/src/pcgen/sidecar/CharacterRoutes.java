@@ -16,6 +16,7 @@ import pcgen.core.QualifiedObject;
 import pcgen.facade.core.CharacterFacade;
 import pcgen.facade.core.CharacterLevelFacade;
 import pcgen.facade.core.SourceSelectionFacade;
+import pcgen.facade.core.StatGenerationAction;
 import pcgen.system.CharacterManager;
 
 /** Character lifecycle (open, new, save, close, export) and the core character sheet fields. */
@@ -317,9 +318,10 @@ final class CharacterRoutes
 	private Object rollStats(Request q)
 	{
 		CharacterFacade c = s.character(q.param("id"));
-		if (!c.isStatRollEnabled())
+		if (c.getStatGenerationAction() == StatGenerationAction.DISABLED)
 		{
-			throw new ApiException(409, "stat rolling is not enabled for this character's roll method");
+			throw new ApiException(409, "stats cannot be generated for this character (it has class levels, or its "
+				+ "stat method is user-entered or point buy)");
 		}
 		c.rollStats();
 		return changed(q);

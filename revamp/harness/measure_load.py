@@ -20,7 +20,7 @@ times = []
 for i in range(runs):
     t0 = time.time()
     proc = subprocess.Popen(
-        [str(DEFAULT_JDK / "bin" / "java.exe"), *os.environ.get("JVM_ARGS", "").split(), "-cp", "revamp/sidecar/build;build/libs/*", "pcgen.sidecar.Sidecar",
+        [str(DEFAULT_JDK / "bin" / "java.exe"), *os.environ.get("JVM_ARGS", "").split(), "-cp", "revamp/sidecar/build;build/libs/*;build/runtimeLibs/*", "pcgen.sidecar.Sidecar",
          "--settings-dir", tempfile.mkdtemp(prefix="load-settings-"), "--from-character", str(char), "--port", "8778"],
         cwd=PCGEN, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
     ready = threading.Event()
